@@ -226,10 +226,12 @@ class TestStreamInputFormatMatrix:
     def test_one_pinot_realtime_table_per_decoder(
         self, input_format: str, decoder_extra: dict,
         expected_decoder_class: str,
-        pinot_table_factory, pinot, tmp_path: Path,
+        kafka_client, pinot_table_factory, pinot, tmp_path: Path,
     ):
         ds = f"stream_matrix_{input_format}"
         spec = _stream_spec(ds, input_format, **decoder_extra)
+        # Pinot reads partition metadata during table creation, before Kafka auto-creation can finish.
+        kafka_client.create_topic(spec["spec"]["ioConfig"]["topic"])
         spec_path = tmp_path / "druid_spec.json"
         spec_path.write_text(json.dumps(spec, indent=2))
         result = generate_bundle(str(spec_path), out_dir=str(tmp_path))

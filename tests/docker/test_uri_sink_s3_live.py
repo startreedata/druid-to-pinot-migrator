@@ -46,6 +46,7 @@ from __future__ import annotations
 
 import json
 from pathlib import Path
+from uuid import uuid4
 
 import pytest
 
@@ -91,7 +92,8 @@ def s3_client(docker_stack):
 @pytest.fixture
 def s3_uri_sink_table(pinot_table_factory):
     """Create a Pinot OFFLINE table for the s3 URI-sink test."""
-    ds = "uri_sink_s3_live"
+    # Pinot 1.0 can retain the previous table's Helix external view after deletion.
+    ds = f"uri_sink_s3_live_{uuid4().hex}"
     schema = {
         "schemaName": ds,
         "dateTimeFieldSpecs": [
