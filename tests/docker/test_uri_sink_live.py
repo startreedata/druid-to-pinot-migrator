@@ -30,6 +30,7 @@ from __future__ import annotations
 import json
 import subprocess
 from pathlib import Path
+from uuid import uuid4
 
 import pytest
 import requests
@@ -79,7 +80,8 @@ def shared_staging_dir(docker_stack):
 @pytest.fixture
 def uri_sink_table(pinot_table_factory):
     """Create a Pinot OFFLINE table for the URI sink test."""
-    ds = "uri_sink_live"
+    # Pinot 1.0 can retain the previous table's Helix external view after deletion.
+    ds = f"uri_sink_live_{uuid4().hex}"
     schema = {
         "schemaName": ds,
         "dateTimeFieldSpecs": [
