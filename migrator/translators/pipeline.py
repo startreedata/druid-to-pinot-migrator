@@ -392,6 +392,7 @@ def validate_spec(
         risks=analyze_result.risks,
         schema=schema,
         table=table,
+        require_artifacts=generated_dir is not None,
     )
 
     success = validation_report.overall_status != "fail"

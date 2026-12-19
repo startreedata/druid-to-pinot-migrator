@@ -102,6 +102,21 @@ class TestValidateCommand:
         result = runner.invoke(app, ["validate", spec, "--generated-dir", str(tmp_path)])
         assert result.exit_code == 0
 
+    @pytest.mark.parametrize("missing", ["schema.json", "table-offline.json"])
+    def test_validate_incomplete_generated_dir(self, tmp_path, missing):
+        spec = str(FIXTURES / "raw_batch" / "spec.json")
+        assert runner.invoke(app, ["generate", spec, "--out", str(tmp_path)]).exit_code == 0
+        (tmp_path / missing).unlink()
+
+        result = runner.invoke(app, ["validate", spec, "--generated-dir", str(tmp_path), "--json"])
+        assert result.exit_code == 1
+        report = json.loads(result.output)
+        assert report["overall_status"] == "fail"
+        assert any(
+            check["check_id"] == "artifact.required_files" and missing in check["message"]
+            for check in report["checks"]
+        )
+
     def test_validate_rolled_up_exits_zero(self):
         """Rolled-up spec has risks but validation should still run and exit 0 (warnings != fail)."""
         spec = str(FIXTURES / "rolled_up" / "spec.json")
