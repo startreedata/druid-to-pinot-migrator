@@ -15,6 +15,7 @@ def build_validation_report(
     table: dict | None = None,
     *,
     require_artifacts: bool = False,
+    artifact_error: str | None = None,
 ) -> ValidationReport:
     """Run all validators and produce a ValidationReport."""
     all_checks: list[ValidationCheck] = []
@@ -24,7 +25,15 @@ def build_validation_report(
     all_checks.extend(static_validator.validate(canonical))
 
     # Artifact checks (if artifacts provided)
-    if require_artifacts and (schema is None or table is None):
+    if artifact_error:
+        all_checks.append(
+            ValidationCheck(
+                check_id="artifact.invalid_file",
+                status=ValidationStatus.FAIL.value,
+                message=artifact_error,
+            )
+        )
+    elif require_artifacts and (schema is None or table is None):
         missing = []
         if schema is None:
             missing.append("schema.json")
