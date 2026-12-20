@@ -102,18 +102,29 @@ class TestValidateCommand:
         result = runner.invoke(app, ["validate", spec, "--generated-dir", str(tmp_path)])
         assert result.exit_code == 0
 
-    @pytest.mark.parametrize("missing", ["schema.json", "table-offline.json"])
-    def test_validate_incomplete_generated_dir(self, tmp_path, missing):
+    @pytest.mark.parametrize(
+        ("name", "contents", "check_id"),
+        [
+            ("schema.json", None, "artifact.required_files"),
+            ("table-offline.json", None, "artifact.required_files"),
+            ("schema.json", "{", "artifact.invalid_file"),
+            ("table-offline.json", "[]", "artifact.invalid_file"),
+        ],
+    )
+    def test_validate_invalid_generated_dir(self, tmp_path, name, contents, check_id):
         spec = str(FIXTURES / "raw_batch" / "spec.json")
         assert runner.invoke(app, ["generate", spec, "--out", str(tmp_path)]).exit_code == 0
-        (tmp_path / missing).unlink()
+        if contents is None:
+            (tmp_path / name).unlink()
+        else:
+            (tmp_path / name).write_text(contents)
 
         result = runner.invoke(app, ["validate", spec, "--generated-dir", str(tmp_path), "--json"])
         assert result.exit_code == 1
         report = json.loads(result.output)
         assert report["overall_status"] == "fail"
         assert any(
-            check["check_id"] == "artifact.required_files" and missing in check["message"]
+            check["check_id"] == check_id and name in check["message"]
             for check in report["checks"]
         )
 

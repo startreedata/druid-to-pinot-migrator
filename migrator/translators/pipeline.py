@@ -367,19 +367,27 @@ def validate_spec(
     # Load generated artifacts if provided
     schema: dict | None = None
     table: dict | None = None
+    artifact_error = None
     if generated_dir is not None:
         gen_path = Path(generated_dir)
-        schema_path = gen_path / "schema.json"
-        if schema_path.exists():
-            import json as _json
-            schema = _json.loads(schema_path.read_text())
-
-        # Try both offline and realtime
-        for fname in ("table-offline.json", "table-realtime.json"):
-            tp = gen_path / fname
-            if tp.exists():
-                import json as _json
-                table = _json.loads(tp.read_text())
+        for name in ("schema.json", "table-offline.json", "table-realtime.json"):
+            try:
+                artifact = json.loads((gen_path / name).read_text(encoding="utf-8"))
+            except FileNotFoundError:
+                continue
+            except OSError:
+                artifact_error = f"Could not read {name}."
+                break
+            except (json.JSONDecodeError, UnicodeDecodeError):
+                artifact_error = f"Invalid JSON in {name}."
+                break
+            if not isinstance(artifact, dict):
+                artifact_error = f"Expected a JSON object in {name}."
+                break
+            if name == "schema.json":
+                schema = artifact
+            else:
+                table = artifact
                 break
 
     # Risk analysis
@@ -393,6 +401,7 @@ def validate_spec(
         schema=schema,
         table=table,
         require_artifacts=generated_dir is not None,
+        artifact_error=artifact_error,
     )
 
     success = validation_report.overall_status != "fail"
