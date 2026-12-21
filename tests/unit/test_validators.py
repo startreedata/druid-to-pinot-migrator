@@ -3,6 +3,8 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
+import pytest
+
 from migrator.core.enums import ValidationStatus
 from migrator.core.models import (
     CanonicalMigrationModel,
@@ -238,6 +240,3 @@ class TestConfidenceScore:
     def test_score_never_exceeds_one(self):
         score = compute_confidence_score([])
         assert score <= 1.0
-
-
-import pytest
