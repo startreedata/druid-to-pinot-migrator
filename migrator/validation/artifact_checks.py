@@ -133,8 +133,11 @@ class ArtifactValidator(BaseValidator):
         # 5. Realtime table has streamConfigs
         # ------------------------------------------------------------------ #
         if table_type == "REALTIME":
-            stream_configs = table.get("tableIndexConfig", {}).get("streamConfigs", {})
-            if stream_configs:
+            index_config = table.get("tableIndexConfig", {})
+            stream_configs = (
+                index_config.get("streamConfigs") if isinstance(index_config, dict) else None
+            )
+            if isinstance(stream_configs, dict) and stream_configs:
                 checks.append(
                     ValidationCheck(
                         check_id="artifact.realtime_has_stream_configs",
@@ -147,7 +150,7 @@ class ArtifactValidator(BaseValidator):
                     ValidationCheck(
                         check_id="artifact.realtime_has_stream_configs",
                         status=ValidationStatus.FAIL.value,
-                        message="REALTIME table is missing streamConfigs.",
+                        message="REALTIME table requires a non-empty streamConfigs object.",
                     )
                 )
 

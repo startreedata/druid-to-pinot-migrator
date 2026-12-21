@@ -3,6 +3,8 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
+import pytest
+
 from migrator.core.enums import ValidationStatus
 from migrator.core.models import (
     CanonicalMigrationModel,
@@ -161,20 +163,31 @@ class TestArtifactValidator:
         assert dt_check is not None
         assert dt_check.status == ValidationStatus.FAIL.value
 
-    def test_realtime_without_stream_configs_fails(self):
+    @pytest.mark.parametrize(
+        ("index_config", "expected"),
+        [
+            ({}, "fail"),
+            (None, "fail"),
+            ({"streamConfigs": {}}, "fail"),
+            ({"streamConfigs": "kafka"}, "fail"),
+            ({"streamConfigs": ["kafka"]}, "fail"),
+            ({"streamConfigs": {"streamType": "kafka"}}, "pass"),
+        ],
+    )
+    def test_realtime_stream_configs(self, index_config, expected):
         schema = self._make_valid_schema()
         table = {
             "tableName": "test_ds_REALTIME",
             "tableType": "REALTIME",
             "segmentsConfig": {"timeColumnName": "ts"},
-            "tableIndexConfig": {},  # no streamConfigs
+            "tableIndexConfig": index_config,
         }
         checks = self.validator.validate({"schema": schema, "table": table})
         sc_check = next(
             (c for c in checks if c.check_id == "artifact.realtime_has_stream_configs"), None
         )
         assert sc_check is not None
-        assert sc_check.status == ValidationStatus.FAIL.value
+        assert sc_check.status == expected
 
 
 class TestConfidenceScore:
@@ -227,6 +240,3 @@ class TestConfidenceScore:
     def test_score_never_exceeds_one(self):
         score = compute_confidence_score([])
         assert score <= 1.0
-
-
-import pytest
