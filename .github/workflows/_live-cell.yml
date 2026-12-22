@@ -63,7 +63,7 @@ jobs:
           cache-dependency-path: pyproject.toml
 
       - name: Install package
-        run: pip install -e ".[dev]"
+        run: pip install -e ".[dev]" "pytest-rerunfailures>=16.3"
 
       - name: Pull Druid + Pinot images
         run: |
@@ -89,7 +89,7 @@ jobs:
         run: |
           pytest tests/docker \
             --ignore=tests/docker/auth \
-            -v --tb=short --reruns 2 --reruns-delay 10
+            -v --tb=short --reruns 2 --reruns-delay 10 --rerun-show-tracebacks
 
       # ── Auth-enabled: focused auth-path coverage ──────────────────────
       - name: Live integration suite (auth-enabled)
